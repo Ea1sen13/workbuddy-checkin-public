@@ -532,8 +532,12 @@ def _dispatch_channels(cfg, title, content):
     token = cfg.get("pushplus_token")
     if token:
         try:
-            st, _ = notify_via_pushplus(token, title, content)
-            results.append("pushplus:%s" % st)
+            st, body = notify_via_pushplus(token, title, content)
+            try:
+                code = json.loads(body).get("code")
+                results.append("pushplus:%s" % (st if code == 200 else "code_%s" % code))
+            except Exception:
+                results.append("pushplus:%s" % st)
         except Exception as e:
             results.append("pushplus_err:%s" % e)
     # Bark（iOS 推送）
@@ -553,6 +557,11 @@ def _dispatch_channels(cfg, title, content):
         except Exception as e:
             results.append("serverchan_err:%s" % e)
     return results
+
+
+def dispatch_notify(cfg, title, content):
+    """兼容 run_growth_ci.py 的通知入口；返回各通道结果列表，不含任何密钥。"""
+    return _dispatch_channels(cfg, title, content)
 
 
 def notify_failure(res):
